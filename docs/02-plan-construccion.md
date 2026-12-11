@@ -139,8 +139,8 @@ aparecen como línea continua.
 - [ ] Mostrar qué herramienta se llamó (transparencia: el evaluador ve el mecanismo)
 
 **Preguntas de prueba obligatorias:**
-1. "¿Cuál fue el peor incidente del periodo?" → debe citar el mar 10, −70 %, 74 min
-2. "¿Qué pasó el lunes 2?" → degradación sostenida de 6 h
+1. "¿Cuál fue el peor incidente del periodo?" → debe citar el mar 10, −69,0 %, 70 min
+2. "¿Qué pasó el lunes 2?" → degradación sostenida de 229 min (3,8 h)
 3. "¿A qué hora suele estar el pico?" → 15:00–16:00
 4. "Compara el viernes con el domingo" → dos llamadas encadenadas
 5. "¿Cuántas tiendas hay en Medellín?" → **debe decir que el dato no tiene esa dimensión**

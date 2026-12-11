@@ -77,7 +77,7 @@ entrada cambió.
 
 **Alternativas:** servir los 67.141 puntos crudos · agregar a 5 min.
 
-**Elegido:** promedio por minuto → ~14.900 puntos.
+**Elegido:** promedio por minuto → 11.209 puntos.
 
 **Por qué:** es un **cálculo, no un gusto**. El incidente más corto detectado dura
 **10 minutos**. A 1 minuto de resolución ese incidente sigue teniendo 10 muestras: la
@@ -188,7 +188,7 @@ inventaría el agregado.
 
 ### (b) Todo el dataset en el prompt — descartado
 
-**Por qué no:** 14.900 puntos no caben cómodamente, cuestan en cada mensaje, y —lo
+**Por qué no:** 11.209 puntos no caben cómodamente, cuestan en cada mensaje, y —lo
 decisivo— **los LLM son malos aritméticos sobre tablas largas**. Pedirle a un modelo que
 calcule la mediana de 14 mil números es pedirle que alucine con confianza.
 
@@ -272,7 +272,7 @@ en la capa de presentación.
 
 ## D9 — Los huecos de cobertura se rompen explícitamente
 
-**Por qué:** faltan 62,4 h de 248,8 (el 25 %), casi todas en la ventana nocturna
+**Por qué:** faltan 62,2 h de 248,8 (el 25 %), casi todas en la ventana nocturna
 00:06 → 06:11.
 
 Si la serie se dibuja sin romper, el gráfico **une el último punto de las 00:06 con el

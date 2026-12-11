@@ -90,7 +90,9 @@ cada corrida — si algún día aparece un conflicto, el merge dejó de ser conf
 | ~6,08 h | 10 |
 | otros (8–60 min) | 7 |
 
-**17 huecos > 60 s** en la serie cruda (14 tras agregar a 1 minuto), que suman **62,4 h** — el 25 % del rango total.
+**17 huecos > 60 s** en la serie cruda (14 tras agregar a 1 minuto), que suman **62,2 h** — el 25 % del rango total.
+(Medido sobre la serie a 1 min, que es la que sirve la app. Sobre la cruda a 10 s da 62,4 h: la
+diferencia es el redondeo de los bordes de cada hueco al bucket de un minuto.)
 
 Diez de ellos son el mismo patrón repetido: **todas las noches falta 00:06 → 06:11**.
 

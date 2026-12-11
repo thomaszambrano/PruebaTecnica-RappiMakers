@@ -61,7 +61,7 @@ normal a las 11:00 y es una catástrofe a las 16:00. Todo el análisis se hace c
 ### Huecos de cobertura (no son caídas)
 
 Todas las noches falta la ventana **00:06 → 06:11** porque nadie exportó ese rango.
-Son 62,4 h sin dato de 248,8 h totales. Hay que **distinguirlas visualmente de una caída
+Son 62,2 h sin dato de 248,8 h totales (medidas sobre la serie a 1 min). Hay que **distinguirlas visualmente de una caída
 real a cero**, o el dashboard miente.
 
 ### Incidentes reales encontrados

@@ -107,11 +107,21 @@ export default function Dashboard({
               Tiendas visibles en el tiempo
             </h1>
           </div>
-          <p className="nums text-xs text-slate-500">
-            <code className="text-slate-400">{overview.metric}</code>
-            <span className="mx-2 text-slate-700">|</span>
-            {overview.timezone}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="nums text-xs text-slate-500">
+              <code className="text-slate-400">{overview.metric}</code>
+              <span className="mx-2 text-slate-700">|</span>
+              {overview.timezone}
+            </p>
+            {/* El enunciado pide explicar qué AI se usó y por qué: la presentación viaja
+                con el deploy, así que el link entregado ya la incluye. */}
+            <a
+              href="/presentacion.html"
+              className="rounded-full border border-ink-line px-3 py-1 text-xs text-slate-400 transition hover:border-rappi hover:text-rappi"
+            >
+              Cómo se construyó →
+            </a>
+          </div>
         </div>
       </header>
 

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Qué AI usé y por qué · Prueba Técnica Rappi Makers 2026</title>
+<style>
+  :root{
+    --ink:#0B0E14; --soft:#151A23; --line:#222A36;
+    --rappi:#FF441F; --rappi-soft:#FF7A5C;
+    --text:#E2E8F0; --dim:#94A3B8; --faint:#64748B;
+    --cyan:#38BDF8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--ink); color:var(--text);
+    font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  main{scroll-snap-type:y mandatory; height:100vh; overflow-y:scroll}
+  section{
+    scroll-snap-align:start; min-height:100vh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding:72px max(32px,6vw) 96px; position:relative;
+    border-bottom:1px solid var(--line);
+  }
+  .kicker{
+    font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--rappi); font-weight:700; margin-bottom:14px;
+  }
+  h1{font-size:clamp(32px,5.2vw,62px); line-height:1.05; letter-spacing:-.02em; font-weight:700}
+  h2{font-size:clamp(26px,3.6vw,44px); line-height:1.1; letter-spacing:-.02em; font-weight:700; margin-bottom:10px}
+  .sub{color:var(--dim); font-size:clamp(15px,1.5vw,19px); max-width:72ch; margin-top:14px}
+  p{max-width:78ch}
+  strong{color:#fff; font-weight:600}
+  .hl{color:var(--rappi-soft); font-weight:600}
+  .num{font-variant-numeric:tabular-nums}
+
+  .grid{display:grid; gap:18px; margin-top:34px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+  .card{
+    background:var(--soft); border:1px solid var(--line); border-radius:14px;
+    padding:20px 22px;
+  }
+  .card h3{font-size:15px; font-weight:600; margin-bottom:8px; color:#fff}
+  .card p{font-size:14.5px; color:var(--dim)}
+  .card .big{font-size:34px; font-weight:700; letter-spacing:-.02em; color:#fff; line-height:1.1}
+  .card .lbl{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--faint); margin-bottom:8px}
+  .card.accent{border-color:rgba(255,68,31,.45)}
+  .card.accent .big{color:var(--rappi)}
+
+  table{width:100%; border-collapse:collapse; margin-top:26px; font-size:14.5px}
+  th{
+    text-align:left; font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--faint); font-weight:600; padding:0 14px 10px 0; border-bottom:1px solid var(--line);
+  }
+  td{padding:12px 14px 12px 0; border-bottom:1px solid var(--line); color:var(--dim); vertical-align:top}
+  td:first-child{color:var(--text)}
+  tbody tr:last-child td{border-bottom:none}
+
+  .pill{
+    display:inline-block; font-size:11px; font-weight:600; padding:3px 9px; border-radius:999px;
+    border:1px solid currentColor; letter-spacing:.02em;
+  }
+  .pill.crit{color:var(--rappi)}
+  .pill.ok{color:var(--cyan)}
+
+  ul{list-style:none; margin-top:24px; display:grid; gap:12px; max-width:80ch}
+  li{padding-left:24px; position:relative; color:var(--dim)}
+  li::before{content:"→"; position:absolute; left:0; color:var(--rappi); font-weight:700}
+
+  pre{
+    background:#070A0F; border:1px solid var(--line); border-radius:12px;
+    padding:20px 22px; overflow-x:auto; font-size:13.5px; line-height:1.7; color:var(--dim);
+    margin-top:24px;
+  }
+  pre .c{color:var(--faint)}
+  pre .k{color:var(--rappi-soft)}
+  pre .s{color:var(--cyan)}
+
+  .flow{
+    display:flex; flex-wrap:wrap; align-items:stretch; gap:12px; margin-top:34px;
+  }
+  .step{
+    flex:1 1 180px; background:var(--soft); border:1px solid var(--line);
+    border-radius:14px; padding:18px 18px 20px; position:relative;
+  }
+  .step .n{
+    font-size:11px; font-weight:700; color:var(--rappi); letter-spacing:.14em; display:block; margin-bottom:8px;
+  }
+  .step h4{font-size:14.5px; font-weight:600; color:#fff; margin-bottom:6px}
+  .step p{font-size:13.5px; color:var(--dim)}
+  .step.hot{border-color:rgba(255,68,31,.5); background:rgba(255,68,31,.06)}
+
+  .split{display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:34px}
+  @media(max-width:900px){.split{grid-template-columns:1fr}}
+  .no,.yes{border-radius:14px; padding:22px; border:1px solid var(--line); background:var(--soft)}
+  .no{border-color:rgba(148,163,184,.22)}
+  .yes{border-color:rgba(255,68,31,.45)}
+  .no h3,.yes h3{font-size:16px; margin-bottom:12px; color:#fff}
+  .no h3{color:var(--faint)}
+  .yes h3{color:var(--rappi)}
+  .no p,.yes p{font-size:14.5px; color:var(--dim)}
+
+  .quote{
+    border-left:3px solid var(--rappi); padding:6px 0 6px 20px; margin-top:30px;
+    font-size:clamp(17px,2vw,22px); line-height:1.5; color:#fff; max-width:70ch;
+  }
+  .quote cite{display:block; margin-top:10px; font-size:13px; color:var(--faint); font-style:normal}
+
+  .foot{
+    position:absolute; left:max(32px,6vw); right:max(32px,6vw); bottom:28px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--faint);
+    border-top:1px solid var(--line); padding-top:14px;
+  }
+  a{color:var(--rappi-soft); text-decoration:none; border-bottom:1px solid rgba(255,122,92,.35)}
+  a:hover{color:#fff; border-color:#fff}
+
+  .nav{
+    position:fixed; right:18px; top:50%; transform:translateY(-50%);
+    display:flex; flex-direction:column; gap:9px; z-index:10;
+  }
+  .nav button{
+    width:8px; height:8px; border-radius:999px; border:none; padding:0; cursor:pointer;
+    background:var(--line); transition:background .2s,transform .2s;
+  }
+  .nav button[aria-current="true"]{background:var(--rappi); transform:scale(1.5)}
+  @media(max-width:700px){.nav{display:none}}
+  @media print{
+    main{height:auto; overflow:visible}
+    section{min-height:auto; page-break-after:always; border-bottom:none}
+    .nav{display:none}
+  }
+</style>
+</head>
+<body>
+<nav class="nav" id="nav" aria-label="Ir a sección"></nav>
+<main id="deck">
+
+<!-- 1 -->
+<section id="s1" data-t="Portada">
+  <p class="kicker">Prueba técnica · AI Interns 2026</p>
+  <h1>Qué AI usé,<br />cómo y por qué.</h1>
+  <p class="sub">
+    Dashboard de disponibilidad histórica de tiendas + chatbot semántico sobre los mismos datos.
+    La parte interesante no es que haya un LLM: es <strong>dónde lo puse y dónde deliberadamente no lo puse</strong>.
+  </p>
+  <div class="grid g3">
+    <div class="card"><p class="lbl">Autor</p><p class="big" style="font-size:22px">Thomas Osorio Zambrano</p></div>
+    <div class="card"><p class="lbl">Demo</p><p style="font-size:15px"><a href="https://rappi-store-availability.vercel.app" target="_blank" rel="noopener">rappi-store-availability.vercel.app</a></p></div>
+    <div class="card"><p class="lbl">Código</p><p style="font-size:15px"><a href="https://github.com/thomaszambrano/PruebaTecnica-RappiMakers" target="_blank" rel="noopener">github.com/thomaszambrano</a></p></div>
+  </div>
+  <div class="foot"><span>Rappi Makers 2026</span><span>1 / 12 · ↓ para avanzar</span></div>
+</section>
+
+<!-- 2 -->
+<section id="s2" data-t="El dato">
+  <p class="kicker">Punto de partida</p>
+  <h2>Lo primero fue descubrir que el enunciado describe otro dataset.</h2>
+  <p class="sub">
+    El enunciado dice que “cada cambio de estado (online/offline) genera un registro”.
+    Eso sugiere una tabla de eventos por tienda. <strong>No es lo que hay en el ZIP.</strong>
+  </p>
+  <div class="split">
+    <div class="no">
+      <h3>Lo que sugiere el enunciado</h3>
+      <p>Eventos por tienda, con ciudad y país. Permitiría rankings de tiendas, mapas, desgloses geográficos, alertas por local.</p>
+    </div>
+    <div class="yes">
+      <h3>Lo que realmente hay</h3>
+      <p>201 exports de SignalFx de <span class="mono">synthetic_monitoring_visible_stores</span>: <strong>una sola métrica agregada global</strong>, una muestra cada 10 s, del 1 al 11 de febrero de 2026. Sin dimensión de tienda, ciudad ni país.</p>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:28px">
+    Construir el dashboard “obvio” — top de tiendas caídas, mapa por ciudad — habría significado
+    <strong>inventar datos</strong>. Toda la solución está diseñada alrededor de esa restricción,
+    y el chatbot está explícitamente entrenado para decir que no cuando se la piden.
+  </p>
+  <div class="foot"><span>El dato</span><span>2 / 12</span></div>
+</section>
+
+<!-- 3 -->
+<section id="s3" data-t="Ingesta">
+  <p class="kicker">Ingesta · verificable</p>
+  <h2>201 archivos que se solapan, cero conflictos.</h2>
+  <p class="sub">
+    Los exports se pisan entre sí. Antes de unificar había que probar que el merge por timestamp era seguro,
+    no asumirlo: si un mismo instante trajera dos valores distintos, cualquier agregado posterior sería basura.
+  </p>
+  <div class="grid g4">
+    <div class="card"><p class="lbl">Archivos</p><p class="big num">201</p><p>exports crudos, 6 MB</p></div>
+    <div class="card"><p class="lbl">Valores leídos</p><p class="big num">69.128</p><p>sumando solapes</p></div>
+    <div class="card accent"><p class="lbl">Duplicados en conflicto</p><p class="big num">0</p><p>de 1.987 repetidos</p></div>
+    <div class="card"><p class="lbl">Serie final</p><p class="big num">67.141</p><p>puntos únicos a 10 s</p></div>
+  </div>
+  <ul>
+    <li><strong>Downsample a 1 minuto</strong> → 11.209 puntos. El incidente más corto dura 10 min, así que 1 min conserva toda la señal y baja el payload de ~1 MB a ~250 KB.</li>
+    <li><strong>Todo se precomputa en build</strong>, no en runtime: el dataset es una muestra histórica cerrada, nada cambia en producción. Parsear 6 MB de CSV por request sería gasto puro.</li>
+    <li><strong>Sin base de datos.</strong> Un Postgres acá sería costo de operación sin un solo beneficio.</li>
+  </ul>
+  <div class="foot"><span>Ingesta</span><span>3 / 12</span></div>
+</section>
+
+<!-- 4 -->
+<section id="s4" data-t="La señal">
+  <p class="kicker">Análisis</p>
+  <h2>La métrica tiene un ciclo diario brutal. Eso rompe el umbral fijo.</h2>
+  <p class="sub">
+    Arranca casi en cero a las 06:00, hace pico entre 15:00 y 16:00 con ~5,6 M tiendas visibles,
+    y vuelve a casi cero a medianoche.
+  </p>
+  <div class="grid g4">
+    <div class="card"><p class="lbl">06:00</p><p class="big num">14 K</p></div>
+    <div class="card"><p class="lbl">12:00</p><p class="big num">3,85 M</p></div>
+    <div class="card accent"><p class="lbl">16:00 · pico</p><p class="big num">5,57 M</p></div>
+    <div class="card"><p class="lbl">23:00</p><p class="big num">1,63 M</p></div>
+  </div>
+  <div class="quote">
+    2 millones de tiendas visibles es perfectamente normal a las 11:00 de la mañana,
+    y es una catástrofe a las 4 de la tarde.
+    <cite>Por eso ningún número absoluto sirve como alerta, y el promedio global es inútil como referencia.</cite>
+  </div>
+  <p class="sub" style="margin-top:26px">
+    <strong>Consecuencia de diseño:</strong> todo el análisis se hace contra un baseline
+    por <span class="hl">franja de 10 minutos</span> — la mediana histórica de esa misma franja a lo largo de los 11 días.
+    Un punto no se compara contra “lo normal”, se compara contra lo normal <em>para esa hora</em>.
+  </p>
+  <div class="foot"><span>La señal</span><span>4 / 12</span></div>
+</section>
+
+<!-- 5 -->
+<section id="s5" data-t="Huecos">
+  <p class="kicker">Honestidad del dato</p>
+  <h2>Un cuarto del periodo no tiene dato. No son caídas.</h2>
+  <p class="sub">
+    Casi todas las noches falta la ventana <span class="mono">00:06 → 06:11</span>: <strong>62,2 h sin dato de 248,8 h totales</strong>.
+    Nadie exportó ese rango. Ningún servicio se cayó.
+  </p>
+  <div class="split">
+    <div class="no">
+      <h3>Si se dibuja como línea continua</h3>
+      <p>El gráfico cuenta que la disponibilidad se desploma a cero todas las noches durante seis horas. Es una mentira visual, y es el error más fácil de cometer con estos datos.</p>
+    </div>
+    <div class="yes">
+      <h3>Lo que hace el dashboard</h3>
+      <p>Los huecos se dibujan como <strong>cortes en la línea</strong>, no como valores cero. El KPI de cobertura los declara en portada: “75 % · 14 huecos de export · 62,2 h sin dato”. El chatbot tiene una regla dura que le prohíbe llamarlos caída.</p>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:28px">
+    Un dashboard que no declara qué no sabe es peor que no tener dashboard: da confianza sobre una ficción.
+  </p>
+  <div class="foot"><span>Huecos de cobertura</span><span>5 / 12</span></div>
+</section>
+
+<!-- 6 -->
+<section id="s6" data-t="Incidentes">
+  <p class="kicker">Detección</p>
+  <h2>8 incidentes reales, todos caídas. Tres críticos.</h2>
+  <table>
+    <thead><tr><th>Cuándo</th><th>Duración</th><th>Observado</th><th>Esperado</th><th>Desviación</th><th>Severidad</th></tr></thead>
+    <tbody>
+      <tr><td>Mar 10 feb · 15:27</td><td class="num">70 min</td><td class="num">1.658.009</td><td class="num">5,35 M</td><td class="num hl">−69,0 %</td><td><span class="pill crit">Crítico</span></td></tr>
+      <tr><td>Dom 8 feb · 18:29</td><td class="num">31 min</td><td class="num">2.368.283</td><td class="num">5,20 M</td><td class="num">−54,5 %</td><td><span class="pill crit">Crítico</span></td></tr>
+      <tr><td>Lun 2 feb · 16:40</td><td class="num">229 min</td><td class="num">4.007.566</td><td class="num">5,59 M</td><td class="num">−28,3 %</td><td><span class="pill crit">Crítico</span></td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:30px">
+    El detector usa <strong>doble criterio</strong>: desviación mayor al 20 % <em>y</em> más de 2 IQR de distancia
+    respecto a la dispersión natural de esa franja horaria.
+  </p>
+  <p class="sub" style="margin-top:12px">
+    El segundo criterio es el que importa. <strong>Con sólo el porcentaje, tres picos nocturnos que eran
+    variabilidad normal salían rankeados por encima del incidente real del martes 10.</strong>
+    De madrugada el valor es tan bajo que una diferencia de pocos miles de tiendas es un −40 % que no significa nada.
+  </p>
+  <div class="foot"><span>Detección</span><span>6 / 12</span></div>
+</section>
+
+<!-- 7 -->
+<section id="s7" data-t="AI usada">
+  <p class="kicker">La pregunta del enunciado</p>
+  <h2>Usé AI en dos capas distintas.</h2>
+  <div class="split">
+    <div class="yes">
+      <h3>1 · AI dentro del producto</h3>
+      <p style="margin-bottom:12px"><strong>Claude Opus 5.5</strong> vía la API de Anthropic, con <strong>tool calling</strong>, detrás de una API route de Next.js — la key nunca llega al browser.</p>
+      <p>Su trabajo es <em>traducir intención a la operación analítica correcta</em> y redactar el resultado. No calcula nada.</p>
+    </div>
+    <div class="no" style="border-color:rgba(56,189,248,.35)">
+      <h3 style="color:var(--cyan)">2 · AI para construirlo</h3>
+      <p style="margin-bottom:12px"><strong>Claude Code</strong> como par de programación: exploración de los 201 CSV, scripts de verificación, el pipeline de ingesta, el dashboard y el deploy.</p>
+      <p>Lo que no delegué: las <strong>decisiones</strong>. Qué baseline usar, qué es un incidente, qué no se puede prometer con este dato. Esas están escritas y argumentadas en <span class="mono">docs/01-decisiones.md</span>.</p>
+    </div>
+  </div>
+  <div class="quote">
+    “Debes poder explicar todo lo que usas y por qué. Si no entendiste lo que construiste, no cuenta.”
+    <cite>Por eso cada comentario del código explica la decisión, no la sintaxis — y por eso existe esta presentación.</cite>
+  </div>
+  <div class="foot"><span>Herramientas de AI</span><span>7 / 12</span></div>
+</section>
+
+<!-- 8 -->
+<section id="s8" data-t="No RAG">
+  <p class="kicker">La decisión técnica central</p>
+  <h2>El chatbot no usa RAG. A propósito.</h2>
+  <div class="split">
+    <div class="no">
+      <h3>Por qué RAG no sirve acá</h3>
+      <p style="margin-bottom:10px">RAG recupera fragmentos de texto por similitud semántica. Las preguntas de este dominio son <strong>agregaciones numéricas sobre una serie de tiempo</strong>: “¿cuál fue el peor día?”, “¿cuánto cayó el martes?”, “compará el viernes con el domingo”.</p>
+      <p>La similitud coseno no sabe sumar, no sabe ordenar y no sabe comparar rangos de fechas.</p>
+    </div>
+    <div class="no">
+      <h3>Por qué tampoco meter el CSV en el prompt</h3>
+      <p style="margin-bottom:10px">67.141 puntos no caben en una ventana de contexto a un costo razonable, y aunque cupieran, pedirle a un modelo que calcule una mediana sobre decenas de miles de números produce cifras que <em>suenan</em> bien.</p>
+      <p>Un número inventado en un dashboard de disponibilidad es peor que no tener dashboard.</p>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:30px">
+    La alternativa correcta para datos estructurados es <strong class="hl">tool calling sobre una capa analítica determinista</strong>.
+  </p>
+  <div class="foot"><span>RAG vs. tool calling</span><span>8 / 12</span></div>
+</section>
+
+<!-- 9 -->
+<section id="s9" data-t="Cómo funciona">
+  <p class="kicker">Cómo funciona</p>
+  <h2>El modelo elige la pregunta. TypeScript hace la cuenta.</h2>
+  <div class="flow">
+    <div class="step"><span class="n">01</span><h4>Pregunta en lenguaje natural</h4><p>“¿Qué pasó el lunes 2?”</p></div>
+    <div class="step hot"><span class="n">02 · la parte semántica</span><h4>El LLM elige función y argumentos</h4><p><span class="mono">get_daily_summary(date:"2026-02-02")</span>. Traducir intención a la operación analítica correcta es exactamente lo que un modelo hace bien.</p></div>
+    <div class="step"><span class="n">03</span><h4>El cálculo lo hace TypeScript</h4><p>Mediana, pico, cobertura, incidentes. Determinista y testeado. El modelo nunca ve los datos crudos.</p></div>
+    <div class="step"><span class="n">04</span><h4>El LLM redacta el resultado</h4><p>Sólo prosa, sobre cifras que ya existen.</p></div>
+  </div>
+  <p class="sub" style="margin-top:34px">
+    <strong>La propiedad que esto garantiza:</strong> todo número en una respuesta es trazable a una llamada de función.
+    El modelo no <em>puede</em> inventar una cifra, porque nunca tuvo acceso a los datos sobre los que inventarla.
+    Cada respuesta del chat trae la traza desplegable: <span class="mono">calculado con 3 llamadas</span>.
+  </p>
+  <div class="foot"><span>Arquitectura del chatbot</span><span>9 / 12</span></div>
+</section>
+
+<!-- 10 -->
+<section id="s10" data-t="Catálogo">
+  <p class="kicker">El catálogo</p>
+  <h2>Seis herramientas. Y una que decidí no exponer.</h2>
+  <table>
+    <thead><tr><th>Herramienta</th><th>Qué responde</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">get_overview</td><td>Forma general del periodo: rango, pico, mediana, cobertura, conteo de incidentes.</td></tr>
+      <tr><td class="mono">get_daily_summary</td><td>Un día concreto: pico y su hora, mediana, volumen, cobertura, sus incidentes.</td></tr>
+      <tr><td class="mono">get_hourly_profile</td><td>El ciclo diario: mediana y rango habitual por hora.</td></tr>
+      <tr><td class="mono">find_anomalies</td><td>Incidentes, ordenables por severidad o por impacto total, filtrables por día.</td></tr>
+      <tr><td class="mono">compare_periods</td><td>Dos rangos enfrentados, con la diferencia ya calculada.</td></tr>
+      <tr><td class="mono">focus_dashboard</td><td>No devuelve datos: <strong>mueve el gráfico</strong>. Ver siguiente lámina.</td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:28px">
+    <strong>La que no existe:</strong> una <span class="mono">get_series</span> que devuelva puntos crudos.
+    Si el modelo recibe 500 pares timestamp–valor, va a empezar a recitarlos y a sacar conclusiones propias de ellos —
+    justo el comportamiento que toda la arquitectura existe para impedir. Las herramientas devuelven <em>conclusiones</em>, no materia prima.
+  </p>
+  <div class="foot"><span>Tool calling</span><span>10 / 12</span></div>
+</section>
+
+<!-- 11 -->
+<section id="s11" data-t="Integración">
+  <p class="kicker">Integración</p>
+  <h2>El chatbot maneja el dashboard. Y sabe decir que no.</h2>
+  <div class="split">
+    <div class="yes">
+      <h3>No es un chat pegado al lado</h3>
+      <p style="margin-bottom:12px">Cada respuesta puede traer una acción de UI. Al preguntar por el martes 10, <strong>el gráfico se mueve solo</strong> a ese rango y resalta el incidente.</p>
+      <p>Los dos entregables del enunciado son el mismo componente, no dos cosas en la misma página.</p>
+    </div>
+    <div class="yes">
+      <h3>La pregunta de demo más importante</h3>
+      <p style="margin-bottom:12px"><em>“¿Cuántas tiendas hay en Medellín?”</em></p>
+      <p>Responde que la métrica es un agregado global sin separación por ciudad, país ni tienda, y ofrece lo que sí puede mostrar. <strong>Traza: cero herramientas llamadas.</strong> No intentó calcularlo y no lo inventó.</p>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:30px">
+    Esa pregunta está entre las sugeridas en la propia UI. Un sistema que sólo luce bien cuando le preguntás lo que espera
+    no sirve para operar nada.
+  </p>
+  <div class="foot"><span>Dashboard + chat</span><span>11 / 12</span></div>
+</section>
+
+<!-- 12 -->
+<section id="s12" data-t="Cierre">
+  <p class="kicker">Cierre</p>
+  <h2>Decisiones, en una tabla.</h2>
+  <table>
+    <thead><tr><th>Decisión</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>Next.js en Vercel, un solo repo</td><td>Las API routes viven en el mismo proyecto → la key del LLM nunca llega al browser. Un deploy, un link.</td></tr>
+      <tr><td>Sin base de datos</td><td>Muestra histórica cerrada. Una DB sería costo de operación sin beneficio.</td></tr>
+      <tr><td>Precómputo en build</td><td>Nada cambia en producción. Parsear 6 MB por request es gasto puro.</td></tr>
+      <tr><td>Baseline por franja de 10 min</td><td>El ciclo diario hace que cualquier umbral fijo sea ruido o ceguera.</td></tr>
+      <tr><td>Doble criterio (% y 2 IQR)</td><td>Sin el IQR, la variabilidad nocturna rankea por encima de los incidentes reales.</td></tr>
+      <tr><td>Tool calling, no RAG</td><td>Las preguntas son agregaciones numéricas. La similitud coseno no sabe sumar.</td></tr>
+      <tr><td>Zona horaria fija UTC−5</td><td>Colombia no aplica horario de verano. El dashboard debe verse igual desde cualquier parte del mundo.</td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:30px">
+    <strong>Límite que asumo explícitamente:</strong> con este dataset no se puede hacer desglose geográfico, ranking de tiendas
+    ni alerta por local. Prometerlo habría sido la decisión fácil y la respuesta equivocada.
+  </p>
+  <div class="foot">
+    <span>Thomas Osorio Zambrano · Rappi Makers 2026</span>
+    <span><a href="https://rappi-store-availability.vercel.app" target="_blank" rel="noopener">Ver la demo</a></span>
+  </div>
+</section>
+
+</main>
+<script>
+  // Navegación: puntos laterales + flechas. Sin dependencias: la presentación tiene que
+  // abrir desde un archivo suelto si el deploy no está a mano el día de la entrevista.
+  const deck = document.getElementById("deck");
+  const slides = [...deck.querySelectorAll("section")];
+  const nav = document.getElementById("nav");
+
+  slides.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.title = s.dataset.t;
+    b.setAttribute("aria-label", `Ir a: ${s.dataset.t}`);
+    b.onclick = () => s.scrollIntoView();
+    nav.appendChild(b);
+  });
+  const dots = [...nav.children];
+
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => {
+      if (e.isIntersecting) {
+        const i = slides.indexOf(e.target);
+        dots.forEach((d, j) => d.setAttribute("aria-current", String(j === i)));
+      }
+    }),
+    // root: el scroller real es <main>, no el viewport. Sin esto el observador
+    // compara contra la ventana y los puntos dejan de marcarse al navegar por ancla.
+    { root: deck, threshold: 0.5 }
+  );
+  slides.forEach((s) => io.observe(s));
+  dots[0].setAttribute("aria-current", "true"); // estado inicial antes del primer scroll
+
+  addEventListener("keydown", (e) => {
+    const keys = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, " ": 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 };
+    const d = keys[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const i = slides.findIndex((s) => s.getBoundingClientRect().top > -window.innerHeight / 2);
+    const next = slides[Math.min(Math.max((i < 0 ? slides.length - 1 : i) + d, 0), slides.length - 1)];
+    next?.scrollIntoView();
+  });
+</script>
+</body>
+</html>

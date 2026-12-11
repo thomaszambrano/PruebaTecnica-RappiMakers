@@ -5,6 +5,15 @@ preguntas sobre esos mismos datos, en una sola app.
 
 **Autor:** Thomas Osorio Zambrano
 
+| Entregable | Link |
+|---|---|
+| App desplegada | <https://rappi-store-availability.vercel.app> |
+| Presentación — qué AI usé, cómo y por qué | <https://rappi-store-availability.vercel.app/presentacion.html> |
+| Repo | <https://github.com/thomaszambrano/PruebaTecnica-RappiMakers> |
+
+La presentación es un HTML autocontenido (`public/presentacion.html`): viaja con el
+deploy y también abre desde el archivo suelto, sin servidor ni dependencias.
+
 ---
 
 ## Lo primero que hay que saber del dato

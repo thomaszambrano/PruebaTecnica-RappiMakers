@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build:data": "tsx scripts/build-data.ts",
+    "verify": "tsx scripts/verify-analytics.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

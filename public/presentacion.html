@@ -107,7 +107,7 @@
     <div class="card"><p class="lbl">Demo</p><h3 style="font-size:15px"><a href="https://rappi-store-availability.vercel.app" target="_blank" rel="noopener">rappi-store-availability.vercel.app</a></h3></div>
     <div class="card"><p class="lbl">Código</p><h3 style="font-size:15px"><a href="https://github.com/thomaszambrano/PruebaTecnica-RappiMakers" target="_blank" rel="noopener">github.com/thomaszambrano</a></h3></div>
   </div>
-  <div class="foot"><span>Rappi Makers 2026</span><span>1 / 6 · ↓ para avanzar</span></div>
+  <div class="foot"><span>Rappi Makers 2026</span><span>1 / 7 · ↓ para avanzar</span></div>
 </section>
 
 <!-- 2 · El dataset -->
@@ -138,7 +138,7 @@
   <div class="quote">
     Como el valor normal cambia según la hora, cada punto se compara contra su propia franja horaria, no contra un promedio.
   </div>
-  <div class="foot"><span>El dataset</span><span>2 / 6</span></div>
+  <div class="foot"><span>El dataset</span><span>2 / 7</span></div>
 </section>
 
 <!-- 3 · Dónde usé AI -->
@@ -160,11 +160,54 @@
   <div class="quote">
     “Si no entendiste lo que construiste, no cuenta.” Por eso cada comentario del código explica la decisión, no la sintaxis.
   </div>
-  <div class="foot"><span>Dónde usé AI</span><span>3 / 6</span></div>
+  <div class="foot"><span>Dónde usé AI</span><span>3 / 7</span></div>
+</section>
+
+<section id="s4" data-t="Supervisar la AI">
+  <p class="kicker">Claude Code en la práctica</p>
+  <h2>La primera versión del detector estaba mal.</h2>
+  <p class="sub">
+    El criterio inicial comparaba sólo la <strong>desviación porcentual</strong> contra la mediana de
+    cada franja horaria. Parecía razonable. El ranking que produjo, no.
+  </p>
+
+  <div class="split">
+    <div class="box off">
+      <h3>Antes · 18 incidentes</h3>
+      <p style="margin-bottom:12px">
+        Los tres marcados como más críticos eran <strong>picos nocturnos</strong> entre las 23:40 y
+        las 00:03 — el mismo patrón, tres días distintos, la misma franja.
+      </p>
+      <p>La caída real del martes 10 salía <strong>cuarta</strong>.</p>
+    </div>
+    <div class="box on">
+      <h3>Después · 8 incidentes</h3>
+      <p style="margin-bottom:12px">
+        Todas caídas reales, <strong>cero artefactos</strong>.
+      </p>
+      <p>
+        Martes 10 en primer lugar: <span class="num hl">−69 %</span> durante 70 minutos,
+        en plena hora pico.
+      </p>
+    </div>
+  </div>
+
+  <p class="sub" style="margin-top:26px">
+    El diagnóstico: <strong>la varianza no es constante</strong>. A las 16:00 los once días se parecen
+    entre sí; en la rampa de cierre cada uno baja a su ritmo. La corrección fue exigir, además del
+    20 %, <strong>2 IQR de distancia respecto a la dispersión de esa franja</strong>.
+  </p>
+
+  <div class="quote">
+    Claude Code escribió las dos versiones. La diferencia no estuvo en el prompt:
+    estuvo en revisar la salida y encontrar que el criterio estaba mal.
+  </div>
+
+  <div class="foot"><span>Supervisar la AI</span><span>4 / 7</span></div>
 </section>
 
 <!-- 4 · Cómo responde el chatbot -->
-<section id="s4" data-t="El chatbot">
+<section id="s5" data-t="El chatbot">
   <p class="kicker">Cómo funciona</p>
   <h2>El modelo elige la pregunta. El código hace la cuenta.</h2>
   <div class="flow">
@@ -192,11 +235,11 @@
     Cada respuesta muestra la traza: <span class="mono">calculado con 3 llamadas</span>. Y si le preguntan por Medellín,
     responde que la métrica no se separa por ciudad — <strong>sin llamar ninguna función y sin inventarla</strong>.
   </p>
-  <div class="foot"><span>El chatbot</span><span>4 / 6</span></div>
+  <div class="foot"><span>El chatbot</span><span>5 / 7</span></div>
 </section>
 
 <!-- 5 · Tool calling vs RAG -->
-<section id="s5" data-t="Tool calling vs RAG">
+<section id="s6" data-t="Tool calling vs RAG">
   <p class="kicker">La decisión técnica central</p>
   <h2>Por qué tool calling y no RAG.</h2>
   <div class="split">
@@ -216,11 +259,11 @@
     que saque una mediana a ojo produce cifras que <em>suenan</em> bien. En un panel de disponibilidad,
     un número inventado es peor que no tener panel.
   </p>
-  <div class="foot"><span>Tool calling vs. RAG</span><span>5 / 6</span></div>
+  <div class="foot"><span>Tool calling vs. RAG</span><span>6 / 7</span></div>
 </section>
 
 <!-- 6 · Cierre -->
-<section id="s6" data-t="Cierre">
+<section id="s7" data-t="Cierre">
   <p class="kicker">En una frase</p>
   <h2>Un dashboard que declara lo que no sabe,<br />y un chatbot que no puede inventar.</h2>
   <div class="grid g3">
@@ -233,7 +276,7 @@
     &nbsp;·&nbsp;
     <a href="https://github.com/thomaszambrano/PruebaTecnica-RappiMakers" target="_blank" rel="noopener">Ver el código</a>
   </p>
-  <div class="foot"><span>Thomas Osorio Zambrano · Rappi Makers 2026</span><span>6 / 6</span></div>
+  <div class="foot"><span>Thomas Osorio Zambrano · Rappi Makers 2026</span><span>7 / 7</span></div>
 </section>
 
 </main>

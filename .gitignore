@@ -17,3 +17,6 @@ next-env.d.ts
 Archivo.zip
 datos-crudos.tar.gz
 Prueba_RappiMakers_2026_Intern.pdf
+
+# Caché incremental de TypeScript
+*.tsbuildinfo

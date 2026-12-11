@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fondo oscuro de sala de monitoreo: el dashboard está hecho para mirarse largo rato
+   en una pantalla de operaciones, no para imprimirse. */
+:root { color-scheme: dark; }
+
+html, body {
+  background: #0B0E14;
+  color: #E6EAF2;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tabulares para que las columnas de cifras no bailen al cambiar de valor. */
+.nums { font-variant-numeric: tabular-nums; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #222A36; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #2E394A; }

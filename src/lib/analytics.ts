@@ -13,6 +13,20 @@
  * dice en prosa salió de una de estas funciones, no de su imaginación.
  */
 import raw from "@/data/dataset.json";
+import { dateKey, dayRange, hourOf, slotOfDay, toLocal, weekdayIndex } from "./time";
+import { indexBaseline, shapeSeries, type BaselineSlot, type SeriesPoint } from "./series";
+import {
+  filterAndRank,
+  type Anomaly,
+  type AnomalyType,
+  type Severity,
+  type SortBy,
+} from "./anomalies";
+
+export { dateKey, dayRange, hourOf, slotOfDay } from "./time";
+export type { SeriesPoint } from "./series";
+export type { Anomaly, AnomalyType, Severity, SortBy } from "./anomalies";
+export { filterAndRank, impactScore, COMPARATORS } from "./anomalies";
 
 // ---------------------------------------------------------------------------
 // Tipos del dataset
@@ -45,36 +59,12 @@ export interface DatasetStats {
   totalStoreHoursMillions: number;
 }
 
+export type { BaselineSlot } from "./series";
+
 export interface Gap {
   from: number;
   to: number;
   minutes: number;
-}
-
-export interface BaselineSlot {
-  slot: number;
-  median: number;
-  p25: number;
-  p75: number;
-  iqr: number;
-  samples: number;
-}
-
-export type AnomalyType = "drop" | "spike";
-export type Severity = "critical" | "major" | "minor";
-
-export interface Anomaly {
-  id: string;
-  type: AnomalyType;
-  start: number;
-  end: number;
-  durationMin: number;
-  worstDeviationPct: number;
-  worstRobustScore: number;
-  worstValue: number;
-  expectedValue: number;
-  worstAt: number;
-  severity: Severity;
 }
 
 export interface DailySummary {
@@ -116,49 +106,11 @@ interface Dataset {
  */
 const dataset = raw as unknown as Dataset;
 
-const BASELINE_BY_SLOT = new Map(dataset.baseline.map((s) => [s.slot, s]));
+const BASELINE_BY_SLOT = indexBaseline(dataset.baseline);
 
 // ---------------------------------------------------------------------------
-// Tiempo — todo en America/Bogota (UTC-5), ver D8
+// Referencias de fecha en lenguaje natural
 // ---------------------------------------------------------------------------
-
-/**
- * Colombia no aplica horario de verano, así que un offset fijo es correcto todo el año
- * y no hace falta una librería de zonas horarias.
- */
-const TZ_OFFSET_MS = -5 * 3600 * 1000;
-const DAY_SEC = 86_400;
-
-/** Desplaza a hora de Bogotá; los componentes se leen con getUTC* sobre el resultado. */
-function toLocal(epochSec: number): Date {
-  return new Date(epochSec * 1000 + TZ_OFFSET_MS);
-}
-
-/** "2026-02-10" en hora de Bogotá. */
-export function dateKey(epochSec: number): string {
-  return toLocal(epochSec).toISOString().slice(0, 10);
-}
-
-export function hourOf(epochSec: number): number {
-  return toLocal(epochSec).getUTCHours();
-}
-
-/** Franja de 10 minutos del día (0..143). Es la resolución del baseline (D5). */
-export function slotOfDay(epochSec: number): number {
-  const d = toLocal(epochSec);
-  return d.getUTCHours() * 6 + Math.floor(d.getUTCMinutes() / 10);
-}
-
-/**
- * "2026-02-10" -> [inicio, fin] del día en epoch segundos, hora de Bogotá.
- * Es el puente entre cómo habla el usuario ("el martes 10") y cómo se indexa la serie.
- */
-export function dayRange(date: string): { from: number; to: number } | null {
-  const ms = Date.parse(`${date}T00:00:00.000Z`);
-  if (Number.isNaN(ms)) return null;
-  const from = Math.floor(ms / 1000) - TZ_OFFSET_MS / 1000;
-  return { from, to: from + DAY_SEC - 1 };
-}
 
 const WEEKDAY_ALIASES: Record<string, number> = {
   domingo: 0, lunes: 1, martes: 2, miercoles: 3, miércoles: 3,
@@ -167,9 +119,15 @@ const WEEKDAY_ALIASES: Record<string, number> = {
 
 /**
  * Resuelve una referencia de día en lenguaje natural a una fecha del dataset.
- * Acepta "2026-02-10", "10", "martes" o "martes 10". Si un nombre de día aparece más
- * de una vez en el periodo (hay dos lunes), devuelve la coincidencia más reciente:
- * es la convención menos sorprendente al preguntar "¿qué pasó el lunes?".
+ * Acepta "2026-02-10", "10", "martes" o "martes 10".
+ *
+ * Es el puente entre cómo habla el usuario ("¿qué pasó el martes 10?") y cómo se
+ * indexa la serie. Vive en la capa analítica y no en el prompt del modelo a propósito:
+ * si el LLM tuviera que convertir "el martes" a un epoch, sería un número más que
+ * podría equivocar. Así solo pasa la cadena tal cual la dijo el usuario.
+ *
+ * Si un nombre de día aparece dos veces en el periodo (hay dos lunes), devuelve la
+ * coincidencia más reciente: es la convención menos sorprendente.
  */
 export function resolveDate(input: string): string | null {
   const text = input.trim().toLowerCase();
@@ -194,7 +152,7 @@ export function resolveDate(input: string): string | null {
   let candidates = dataset.daily;
   if (weekdayWord !== undefined) {
     const target = WEEKDAY_ALIASES[weekdayWord];
-    candidates = candidates.filter((d) => toLocal(dayRange(d.date)!.from).getUTCDay() === target);
+    candidates = candidates.filter((d) => weekdayIndex(dayRange(d.date)!.from) === target);
   }
   if (dayNumber) {
     const n = Number(dayNumber[1]);
@@ -291,15 +249,6 @@ export function getOverview(): Overview {
 // 2. Serie temporal
 // ---------------------------------------------------------------------------
 
-export interface SeriesPoint {
-  t: number;
-  /** `null` marca un hueco de cobertura: el gráfico debe romper la línea, no interpolar (D9). */
-  v: number | null;
-  expected: number | null;
-  p25: number | null;
-  p75: number | null;
-}
-
 export interface SeriesResult {
   points: SeriesPoint[];
   from: number;
@@ -310,69 +259,22 @@ export interface SeriesResult {
 }
 
 /**
- * Serie lista para graficar, con la banda de baseline de cada punto.
- *
- * Dos decisiones viven acá:
- *
- * 1. **Los huecos se rompen.** Si la serie se dibujara continua, el gráfico uniría el
- *    último punto de las 00:06 con el primero de las 06:11 con una línea recta que
- *    nunca existió — indistinguible de "hubo tiendas disponibles toda la madrugada".
- *    Se inserta un punto nulo y Recharts corta el trazo.
- *
- * 2. **Agrupamiento adaptativo.** Pedir los 11.209 puntos para un rango de 11 días es
- *    inútil: en un canvas de 1.200 px caen ~9 puntos por píxel. Se agrupa por promedio
- *    hasta `maxPoints`. Al filtrar a un solo día no se agrupa nada y se ve el minuto a
- *    minuto, que es donde se aprecia la forma del incidente.
+ * Serie lista para graficar dentro de un rango. El modelado vive en `shapeSeries`
+ * (src/lib/series.ts) porque el cliente usa exactamente la misma función al mover el
+ * filtro: una sola implementación, cero deriva entre el gráfico y el chatbot.
  */
 export function getSeries(
   params: { from?: number; to?: number; maxPoints?: number } = {}
 ): SeriesResult {
   const from = params.from ?? dataset.meta.from;
   const to = params.to ?? dataset.meta.to;
-  const maxPoints = params.maxPoints ?? 1500;
-
-  const inRange = dataset.series.filter(([t]) => t >= from && t <= to);
-  if (inRange.length === 0) {
-    return { points: [], from, to, resolutionMin: 1, gaps: [] };
-  }
-
-  const bucketMin = Math.max(1, Math.ceil(inRange.length / maxPoints));
-  const bucketSec = bucketMin * 60;
-
-  const buckets = new Map<number, number[]>();
-  for (const [t, v] of inRange) {
-    const key = Math.floor(t / bucketSec) * bucketSec;
-    const arr = buckets.get(key);
-    if (arr) arr.push(v);
-    else buckets.set(key, [v]);
-  }
-
-  const ordered = [...buckets.entries()].sort((a, b) => a[0] - b[0]);
-  const points: SeriesPoint[] = [];
-
-  for (let i = 0; i < ordered.length; i++) {
-    const [t, values] = ordered[i];
-
-    // Un salto mayor a dos buckets es un hueco de cobertura, no una caída.
-    if (i > 0 && t - ordered[i - 1][0] > bucketSec * 2) {
-      points.push({ t: ordered[i - 1][0] + bucketSec, v: null, expected: null, p25: null, p75: null });
-    }
-
-    const slot = BASELINE_BY_SLOT.get(slotOfDay(t));
-    points.push({
-      t,
-      v: Math.round(values.reduce((a, b) => a + b, 0) / values.length),
-      expected: slot ? slot.median : null,
-      p25: slot ? slot.p25 : null,
-      p75: slot ? slot.p75 : null,
-    });
-  }
+  const shaped = shapeSeries(dataset.series, BASELINE_BY_SLOT, { ...params, from, to });
 
   return {
-    points,
+    points: shaped.points,
     from,
     to,
-    resolutionMin: bucketMin,
+    resolutionMin: shaped.resolutionMin,
     gaps: dataset.gaps.filter((g) => g.to >= from && g.from <= to),
   };
 }
@@ -399,8 +301,6 @@ export function getHourlyProfile(): HourlyProfile[] {
 // 5. Incidentes
 // ---------------------------------------------------------------------------
 
-const SEVERITY_RANK: Record<Severity, number> = { minor: 0, major: 1, critical: 2 };
-
 export interface AnomalyQuery {
   from?: number;
   to?: number;
@@ -413,7 +313,7 @@ export interface AnomalyQuery {
    * de "el peor incidente".
    * `impact`: magnitud × duración. Responde una pregunta distinta — "¿cuál costó más?".
    */
-  sortBy?: "severity" | "impact" | "chronological";
+  sortBy?: SortBy;
 }
 
 /**
@@ -427,12 +327,13 @@ export interface AnomalyQuery {
  * Y "el peor" es genuinamente ambiguo en estos datos, así que se expone en vez de
  * esconderse: el martes 10 es la caída **más profunda** (−69 % en 70 min), pero el
  * lunes 2 acumula **más impacto** (−28 % sostenido 229 min, más cuatro tramos del
- * mismo día). Son dos respuestas correctas a dos preguntas distintas, y el chatbot
- * puede dar la que corresponde según cómo se le pregunte.
+ * mismo día). Son dos respuestas correctas a dos preguntas distintas.
+ *
+ * El ranking vive en anomalies.ts, que también usa la tabla del dashboard: el chat y
+ * la tabla no pueden mostrar un "peor incidente" distinto.
  */
 export function findAnomalies(query: AnomalyQuery = {}): Anomaly[] {
-  let from = query.from;
-  let to = query.to;
+  let { from, to } = query;
 
   if (query.date) {
     const resolved = resolveDate(query.date);
@@ -443,27 +344,7 @@ export function findAnomalies(query: AnomalyQuery = {}): Anomaly[] {
     }
   }
 
-  let result = dataset.anomalies.filter((a) => {
-    if (from !== undefined && a.end < from) return false;
-    if (to !== undefined && a.start > to) return false;
-    if (query.type && a.type !== query.type) return false;
-    if (query.minSeverity && SEVERITY_RANK[a.severity] < SEVERITY_RANK[query.minSeverity]) return false;
-    return true;
-  });
-
-  const impact = (a: Anomaly) => Math.abs(a.worstDeviationPct) * a.durationMin;
-
-  const comparators: Record<NonNullable<AnomalyQuery["sortBy"]>, (a: Anomaly, b: Anomaly) => number> = {
-    severity: (a, b) =>
-      SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] ||
-      Math.abs(b.worstDeviationPct) - Math.abs(a.worstDeviationPct),
-    impact: (a, b) => impact(b) - impact(a),
-    chronological: (a, b) => a.start - b.start,
-  };
-
-  result = [...result].sort(comparators[query.sortBy ?? "severity"]);
-
-  return query.limit ? result.slice(0, query.limit) : result;
+  return filterAndRank(dataset.anomalies, { ...query, from, to });
 }
 
 // ---------------------------------------------------------------------------
@@ -547,3 +428,6 @@ export function comparePeriods(params: { a: string; b: string }): Comparison | n
 
 export const datasetMeta = dataset.meta;
 export const allGaps = dataset.gaps;
+export const allBaseline = dataset.baseline;
+/** Serie cruda a 1 min. El dashboard la recibe entera para filtrar sin ida y vuelta al servidor. */
+export const rawSeries = dataset.series;

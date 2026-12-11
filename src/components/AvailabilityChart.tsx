@@ -14,6 +14,7 @@ import {
 import type { Anomaly } from "@/lib/analytics";
 import type { SeriesPoint } from "@/lib/series";
 import { compact, dateTime, full, hhmm, shortDate } from "@/lib/format";
+import { DAY_SEC, TZ_OFFSET_HOURS } from "@/lib/time";
 
 interface Props {
   points: SeriesPoint[];
@@ -26,6 +27,24 @@ interface Props {
 interface ChartRow extends SeriesPoint {
   /** Recharts dibuja un área entre dos valores si el dataKey devuelve una tupla. */
   band: [number, number] | null;
+}
+
+/**
+ * Marcas del eje X calculadas sobre el tiempo, no sobre el array de datos.
+ *
+ * Sin `ticks` explícitos Recharts reparte las marcas por índice, y con los huecos
+ * nocturnos de 6 h cada marca caía en un instante arbitrario: el eje llegaba a
+ * repetir "dom 8 feb" y ponía el incidente del lunes 2 bajo la etiqueta del martes 3.
+ * Acá cada marca es una medianoche de Bogotá (o una hora en punto cada 3 h al mirar
+ * un solo día), así que la etiqueta siempre dice la verdad sobre su posición.
+ */
+function axisTicks(from: number, to: number, spanDays: number): number[] {
+  const step = spanDays > 1.5 ? DAY_SEC : 3 * 3600;
+  // La medianoche de Bogotá no cae en múltiplos de 86.400 epoch: va corrida 5 h.
+  const shift = -TZ_OFFSET_HOURS * 3600;
+  const out: number[] = [];
+  for (let t = Math.ceil((from - shift) / step) * step + shift; t <= to; t += step) out.push(t);
+  return out;
 }
 
 function Tip({ active, payload }: { active?: boolean; payload?: { payload: ChartRow }[] }) {
@@ -89,12 +108,13 @@ export default function AvailabilityChart({
   const visible = points.filter((p) => p.v !== null);
   const spanDays =
     visible.length > 1 ? (visible[visible.length - 1].t - visible[0].t) / 86_400 : 0;
+  const ticks = rows.length ? axisTicks(rows[0].t, rows[rows.length - 1].t, spanDays) : [];
 
   return (
     <div className="h-[340px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke="#1B2330" vertical={false} />
+          <CartesianGrid stroke="#1B2330" />
 
           {/* Incidentes como franjas de fondo: clic para enfocar, igual que en la tabla. */}
           {anomalies.map((a) => (
@@ -116,11 +136,11 @@ export default function AvailabilityChart({
             type="number"
             scale="time"
             domain={["dataMin", "dataMax"]}
+            ticks={ticks}
             tickFormatter={(t: number) => (spanDays > 1.5 ? shortDate(t) : hhmm(t))}
             tick={{ fill: "#64748B", fontSize: 11 }}
             axisLine={{ stroke: "#222A36" }}
             tickLine={false}
-            minTickGap={48}
           />
           <YAxis
             tickFormatter={compact}

@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+build/
+
+# La API key vive acá y NUNCA se sube al repo.
+.env.local
+.env*.local
+
+.DS_Store
+*.log
+.vercel
+next-env.d.ts
+
+# Archivos fuente de la prueba: redundantes con data/raw (mismos 201 CSV) y
+# material de Rappi. Se quedan en local, no se publican.
+Archivo.zip
+datos-crudos.tar.gz
+Prueba_RappiMakers_2026_Intern.pdf
